@@ -41,8 +41,8 @@ def edits(files):
             for w, s in (d.get('s') or {}).items():
                 if re.fullmatch('[A-Z]{2,25}', w) and (s is None or isinstance(s, int) and -1 <= s <= 100):
                     E[w] = s
-                    try: H[w] = json.loads((d.get('h') or {}).get(w) or '[]')[-1][0]      # the day it was last scored
-                    except (ValueError, IndexError, TypeError): H[w] = ''
+                    try: H[w] = json.loads((d.get('h') or {}).get(w) or '[]')[-1]      # when it was last scored: [day, score, time in ms]
+                    except (ValueError, IndexError, TypeError): H[w] = ['']
     return E, H, n
 
 def main():
@@ -58,7 +58,9 @@ def main():
     # entries still to be looked at are left out until they are
     d = next(x for x in (json.loads(l).get('data') for l in open(a.hold, encoding='utf-8') if l.startswith('{')) if x and 'hold' in x)
     for w in d['hold']:
-        if E.get(w) is None or H.get(w, '') < d['since']: L.pop(w, None)
+        h, t = H.get(w, ['']), d['since']
+        done = len(h) > 2 and h[2] >= t if isinstance(t, int) else h[0] >= t
+        if E.get(w) is None or not done: L.pop(w, None)
     new = {w: s for w, s in L.items() if s >= a.min}
     old = {}
     if os.path.exists(a.out): old = {w: int(s) for w, s in (l.rstrip('\n').split(';') for l in open(a.out))}
